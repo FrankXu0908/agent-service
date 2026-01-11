@@ -1,0 +1,55 @@
+services:
+  redis:
+      image: redis:7-alpine
+      command:
+        - redis-server
+        - --appendonly
+        - "yes"
+        - --appendfsync
+        - everysec
+      volumes:
+        - redis_data:/data
+      ports:
+        - "6379:6379"   # remove in prod
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 5
+      restart: unless-stopped
+
+  worker:
+    build: .
+    env_file:
+      - .env
+    command: >
+      python -m celery -A agent_service.queue.celery_app worker
+      --loglevel=${LOG_LEVEL}
+      --concurrency=2
+      --prefetch-multiplier=1
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+  api:
+    build: .
+    command: >
+      python -m uvicorn agent_service.web.app:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 1
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+
+  
+
+volumes:
+  redis_data:

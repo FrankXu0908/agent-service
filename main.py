@@ -1,0 +1,17 @@
+import os
+
+import uvicorn
+
+
+def main():
+    uvicorn.run(
+        "agent_service.web.app:app",
+        host=os.getenv("HOST", "0.0.0.0"),
+        port=int(os.getenv("PORT", "8000")),
+        reload=False,
+        log_level=os.getenv("LOG_LEVEL", "info"),
+    )
+
+
+if __name__ == "__main__":
+    main()
